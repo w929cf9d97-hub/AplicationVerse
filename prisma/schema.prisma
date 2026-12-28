@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String?
+  email         String?       @unique
+  notificationEmail String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  applications  Application[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model SiteSettings {
+  id          String   @id @default("global")
+  siteName    String   @default("Application Verse")
+  logoUrl     String   @default("")
+  tagline     String   @default("A better home for your next opportunity.")
+  homeTitle   String   @default("Make room for great applications.")
+  homeCopy    String   @default("Build a thoughtful application form, share one private link, and keep every response organized in one place.")
+  footerText  String   @default("Thoughtfully collecting what comes next.")
+  dashboardTitle String @default("Your private workspace")
+  dashboardCopy String @default("Make a space for the people you’re hoping to meet.")
+  applyPrivacyText String @default("Your answers are shared privately with the person who created this application.")
+  applySuccessTitle String @default("It’s on its way.")
+  applySuccessCopy String @default("Your application has been saved. Thanks for taking the time to apply.")
+  poweredByText String @default("Powered by")
+  updatedAt   DateTime @updatedAt
+}
+
+model Application {
+  id          String       @id @default(cuid())
+  ownerId     String
+  title       String
+  description String       @default("")
+  slug        String       @unique
+  fields      String
+  published   Boolean      @default(false)
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Submission {
+  id            String      @id @default(cuid())
+  applicationId String
+  answers       String
+  createdAt     DateTime    @default(now())
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+}
